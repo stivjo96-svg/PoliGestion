@@ -1,0 +1,21 @@
+# Configuración y credenciales locales
+.env
+.env.*
+config/database.local.php
+
+# Archivos temporales de pruebas
+public/prueba_conexion.php
+public/generar_hash.php
+public/probar_login.php
+
+# Dependencias
+/vendor/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Registros y archivos temporales
+*.log
+*.tmp
