@@ -44,6 +44,7 @@
                             <th>Usuario</th>
                             <th>Rol</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
 
@@ -58,12 +59,18 @@
                                     <td><?= htmlspecialchars($usuario['nombre_usuario']) ?></td>
                                     <td><?= htmlspecialchars($usuario['nombre_rol']) ?></td>
                                     <td><?= htmlspecialchars($usuario['estado']) ?></td>
+                                    <td>
+                                        <a href="index.php?pagina=editar_usuario&id=<?= (int) $usuario['id_usuario'] ?>"
+                                        class="btn btn-primary btn-sm">
+                                            Editar
+                                        </a>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
 
                         <?php else: ?>
                             <tr>
-                                <td colspan="6" class="text-center text-muted">
+                                <td colspan="7" class="text-center text-muted">
                                     No hay usuarios registrados.
                                 </td>
                             </tr>

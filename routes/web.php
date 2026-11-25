@@ -53,7 +53,138 @@ switch ($pagina) {
         require_once __DIR__ . '/../app/Views/dashboard/index.php';
         break;
 
-        // GESTIÓN DE USUARIOS
+    // FORMULARIO PARA CREAR USUARIOS
+    case 'crear_usuario':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Verificar rol de administrador
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+                require_once __DIR__ . '/../app/Views/usuarios/crear.php';
+        break;
+
+
+    // GUARDAR NUEVO USUARIO
+    case 'guardar_usuario':
+
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        $datos = [
+            'nombre_completo' => trim($_POST['nombre_completo'] ?? ''),
+            'correo' => trim($_POST['correo'] ?? ''),
+            'nombre_usuario' => trim($_POST['nombre_usuario'] ?? ''),
+            'clave' => $_POST['clave'] ?? '',
+            'id_rol' => (int) ($_POST['id_rol'] ?? 0)
+        ];
+
+        $controlador = new UsuarioController();
+        $controlador->guardar($datos);
+
+        header('Location: index.php?pagina=usuarios');
+        exit;
+
+    // FORMULARIO PARA EDITAR USUARIOS
+    case 'editar_usuario':
+
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+
+        if (!$id || $id < 1) {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        $controlador = new UsuarioController();
+        $usuario = $controlador->buscarPorId($id);
+
+        if (!$usuario) {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        require_once __DIR__ . '/../app/Views/usuarios/editar.php';
+        break;
+
+
+    // ACTUALIZAR USUARIO
+    case 'actualizar_usuario':
+
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        $datos = [
+            'id_usuario' => (int) ($_POST['id_usuario'] ?? 0),
+            'nombre_completo' => trim($_POST['nombre_completo'] ?? ''),
+            'correo' => trim($_POST['correo'] ?? ''),
+            'nombre_usuario' => trim($_POST['nombre_usuario'] ?? ''),
+            'id_rol' => (int) ($_POST['id_rol'] ?? 0)
+        ];
+
+        if (
+            $datos['id_usuario'] < 1 ||
+            $datos['nombre_completo'] === '' ||
+            !filter_var($datos['correo'], FILTER_VALIDATE_EMAIL) ||
+            $datos['nombre_usuario'] === '' ||
+            $datos['id_rol'] < 1 ||
+            $datos['id_rol'] > 4
+        ) {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        $controlador = new UsuarioController();
+        $controlador->actualizar($datos);
+
+        header('Location: index.php?pagina=usuarios');
+        exit;
+
+    // GESTIÓN DE USUARIOS
     case 'usuarios':
 
         // Verificar que exista una sesión

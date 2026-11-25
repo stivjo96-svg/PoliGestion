@@ -15,8 +15,26 @@ class UsuarioController
     }
 
     // Consultar todos los usuarios
-    public function listar()
+        public function listar()
     {
         return $this->usuario->obtenerTodos();
+    }
+
+    // Registrar un nuevo usuario
+    public function guardar($datos)
+    {
+        return $this->usuario->guardar($datos);
+    }
+
+    // Consultar un usuario por su ID
+    public function buscarPorId($id)
+    {
+        return $this->usuario->buscarPorId($id);
+    }
+
+    // Actualizar los datos de un usuario
+    public function actualizar($datos)
+    {
+        return $this->usuario->actualizar($datos);
     }
 }

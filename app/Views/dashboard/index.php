@@ -62,7 +62,7 @@
             <h3>PoliGestión</h3>
 
             <a href="#" class="active">🏠 Panel principal</a>
-            <a href="#">👥 Usuarios</a>
+            <a href="index.php?pagina=usuarios">👥 Usuarios</a>
             <a href="#">🏟️ Instalaciones</a>
             <a href="#">📅 Reservaciones</a>
             <a href="#">💰 Finanzas</a>

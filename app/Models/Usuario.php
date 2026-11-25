@@ -61,9 +61,84 @@ class Usuario
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
 
-        // Consultar todos los usuarios
-    public function listar()
+        // Buscar un usuario por su ID
+    public function buscarPorId($id)
     {
-        return $this->usuario->obtenerTodos();
+        $sql = "SELECT
+                    id_usuario,
+                    id_rol,
+                    nombre_completo,
+                    correo,
+                    nombre_usuario,
+                    estado,
+                    fecha_registro
+                FROM usuario
+                WHERE id_usuario = :id_usuario
+                LIMIT 1";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            ':id_usuario' => $id
+        ]);
+
+        return $consulta->fetch(PDO::FETCH_ASSOC);
+    }
+
+        // Consultar todos los usuarios
+       // Registrar un nuevo usuario
+    public function guardar($datos)
+    {
+        $sql = "INSERT INTO usuario (
+                    id_rol,
+                    nombre_completo,
+                    correo,
+                    nombre_usuario,
+                    contrasena,
+                    estado
+                ) VALUES (
+                    :id_rol,
+                    :nombre_completo,
+                    :correo,
+                    :nombre_usuario,
+                    :contrasena,
+                    'Activo'
+                )";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            ':id_rol' => $datos['id_rol'],
+            ':nombre_completo' => $datos['nombre_completo'],
+            ':correo' => $datos['correo'],
+            ':nombre_usuario' => $datos['nombre_usuario'],
+            ':contrasena' => password_hash(
+                $datos['clave'],
+                PASSWORD_DEFAULT
+            )
+        ]);
+
+        return true;
+    }
+
+    // Actualizar los datos de un usuario
+    public function actualizar($datos)
+    {
+        $sql = "UPDATE usuario SET
+                    id_rol = :id_rol,
+                    nombre_completo = :nombre_completo,
+                    correo = :correo,
+                    nombre_usuario = :nombre_usuario
+                WHERE id_usuario = :id_usuario";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        return $consulta->execute([
+            ':id_rol' => $datos['id_rol'],
+            ':nombre_completo' => $datos['nombre_completo'],
+            ':correo' => $datos['correo'],
+            ':nombre_usuario' => $datos['nombre_usuario'],
+            ':id_usuario' => $datos['id_usuario']
+        ]);
     }
 }
