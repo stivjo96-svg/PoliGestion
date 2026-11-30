@@ -141,4 +141,19 @@ class Usuario
             ':id_usuario' => $datos['id_usuario']
         ]);
     }
+
+    // Cambiar el estado de un usuario
+    public function cambiarEstado($id, $estado)
+    {
+        $sql = "UPDATE usuario
+                SET estado = :estado
+                WHERE id_usuario = :id_usuario";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        return $consulta->execute([
+            ':estado' => $estado,
+            ':id_usuario' => $id
+        ]);
+    }
 }

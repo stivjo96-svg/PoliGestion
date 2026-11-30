@@ -37,4 +37,10 @@ class UsuarioController
     {
         return $this->usuario->actualizar($datos);
     }
+
+    // Cambiar el estado de un usuario
+    public function cambiarEstado($id, $estado)
+    {
+        return $this->usuario->cambiarEstado($id, $estado);
+    }
 }

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../app/Controllers/AuthController.php';
 require_once __DIR__ . '/../app/Controllers/UsuarioController.php';
+require_once __DIR__ . '/../app/Controllers/InstalacionController.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -184,6 +185,56 @@ switch ($pagina) {
         header('Location: index.php?pagina=usuarios');
         exit;
 
+            // CAMBIAR ESTADO DE UN USUARIO
+    case 'cambiar_estado_usuario':
+
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        $id = filter_input(
+            INPUT_POST,
+            'id_usuario',
+            FILTER_VALIDATE_INT
+        );
+
+        $estado = $_POST['estado'] ?? '';
+
+        $estadosPermitidos = ['Activo', 'Inactivo', 'Bloqueado'];
+
+        if (
+            !$id ||
+            $id < 1 ||
+            !in_array($estado, $estadosPermitidos, true)
+        ) {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        // Evitar que el administrador desactive o bloquee su propia cuenta
+        if ($id === (int) $_SESSION['id_usuario'] && $estado !== 'Activo') {
+            header('Location: index.php?pagina=usuarios');
+            exit;
+        }
+
+        $controlador = new UsuarioController();
+        $controlador->cambiarEstado($id, $estado);
+
+        header('Location: index.php?pagina=usuarios');
+        exit;
+
     // GESTIÓN DE USUARIOS
     case 'usuarios':
 
@@ -208,6 +259,29 @@ switch ($pagina) {
         require_once __DIR__ . '/../app/Views/usuarios/index.php';
         break;
         
+            // GESTIÓN DE INSTALACIONES
+    case 'instalaciones':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Verificar que sea administrador
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Consultar instalaciones
+        $controlador = new InstalacionController();
+        $instalaciones = $controlador->listar();
+
+        // Mostrar la vista
+        require_once __DIR__ . '/../app/Views/instalaciones/index.php';
+        break;
     default:
         echo "Página no encontrada.";
         break;

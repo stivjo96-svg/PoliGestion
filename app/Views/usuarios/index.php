@@ -60,10 +60,38 @@
                                     <td><?= htmlspecialchars($usuario['nombre_rol']) ?></td>
                                     <td><?= htmlspecialchars($usuario['estado']) ?></td>
                                     <td>
-                                        <a href="index.php?pagina=editar_usuario&id=<?= (int) $usuario['id_usuario'] ?>"
-                                        class="btn btn-primary btn-sm">
-                                            Editar
-                                        </a>
+                                        <div class="d-flex gap-2 flex-wrap">
+
+                                            <a href="index.php?pagina=editar_usuario&id=<?= (int) $usuario['id_usuario'] ?>"
+                                            class="btn btn-primary btn-sm">
+                                                Editar
+                                            </a>
+
+                                            <form method="POST" action="index.php?pagina=cambiar_estado_usuario">
+
+                                                <input type="hidden" name="id_usuario"
+                                                    value="<?= (int) $usuario['id_usuario'] ?>">
+
+                                                <select name="estado" class="form-select form-select-sm mb-1" required>
+
+                                                    <?php if ($usuario['estado'] === 'Activo'): ?>
+                                                        <option value="Inactivo">Inactivar</option>
+                                                        <option value="Bloqueado">Bloquear</option>
+
+                                                    <?php else: ?>
+                                                        <option value="Activo">Activar</option>
+                                                    <?php endif; ?>
+
+                                                </select>
+
+                                                <button type="submit" class="btn btn-warning btn-sm"
+                                                        onclick="return confirm('¿Estás seguro de que deseas cambiar el estado de esta cuenta?')">    
+                                                    Cambiar estado
+                                                </button>
+
+                                            </form>
+
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
