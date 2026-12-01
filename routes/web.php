@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../app/Controllers/AuthController.php';
 require_once __DIR__ . '/../app/Controllers/UsuarioController.php';
 require_once __DIR__ . '/../app/Controllers/InstalacionController.php';
+require_once __DIR__ . '/../app/Controllers/ReservaController.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -258,7 +259,7 @@ switch ($pagina) {
         // Mostrar la vista
         require_once __DIR__ . '/../app/Views/usuarios/index.php';
         break;
-        
+
             // GESTIÓN DE INSTALACIONES
     case 'instalaciones':
 
@@ -282,6 +283,135 @@ switch ($pagina) {
         // Mostrar la vista
         require_once __DIR__ . '/../app/Views/instalaciones/index.php';
         break;
+
+    // GESTIÓN DE RESERVACIONES
+    case 'reservas':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Verificar que sea administrador
+        if ((int) $_SESSION['id_rol'] !== 1) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Consultar reservaciones
+        $controlador = new ReservaController();
+        $reservas = $controlador->listar();
+
+        // Mostrar la vista
+        require_once __DIR__ . '/../app/Views/reservas/index.php';
+        break;
+            // FORMULARIO PARA CREAR UNA RESERVACIÓN
+    case 'crear_reserva':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Verificar que sea administrador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+    http_response_code(403);
+    echo "Acceso denegado.";
+    exit;
+        }
+        // Consultar clientes e instalaciones
+        $controlador = new ReservaController();
+
+        $clientes = $controlador->obtenerClientes();
+        $instalaciones = $controlador->obtenerInstalaciones();
+
+        // Mostrar formulario
+        require_once __DIR__ . '/../app/Views/reservas/crear.php';
+        break;
+
+
+    // GUARDAR UNA NUEVA RESERVACIÓN
+     case 'guardar_reserva':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Verificar que sea administrador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+    http_response_code(403);
+    echo "Acceso denegado.";
+    exit;
+}
+
+        // Aceptar únicamente solicitudes POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=reservas');
+            exit;
+        }
+
+        // Recoger los datos del formulario
+        $datos = [
+            'id_cliente' => (int) ($_POST['id_cliente'] ?? 0),
+            'id_instalacion' => (int) ($_POST['id_instalacion'] ?? 0),
+            'id_tarifa' => (int) ($_POST['id_tarifa'] ?? 0),
+            'fecha_reserva' => $_POST['fecha_reserva'] ?? '',
+            'hora_inicio' => $_POST['hora_inicio'] ?? '',
+            'hora_fin' => $_POST['hora_fin'] ?? '',
+            'observaciones' => trim($_POST['observaciones'] ?? '')
+        ];
+
+        // Guardar la reservación
+        $controlador = new ReservaController();
+        $controlador->guardar($datos);
+
+        header('Location: index.php?pagina=reservas');
+        exit;
+
+
+    // CONSULTAR TARIFAS SEGÚN LA INSTALACIÓN
+    case 'obtener_tarifas':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            http_response_code(401);
+            exit;
+        }
+
+        // Permitir administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            exit;
+        }
+
+        // Obtener el ID de la instalación
+        $idInstalacion = filter_input(
+            INPUT_GET,
+            'id_instalacion',
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$idInstalacion || $idInstalacion < 1) {
+            http_response_code(400);
+            echo json_encode([]);
+            exit;
+        }
+
+        // Consultar tarifas
+        $controlador = new ReservaController();
+        $tarifas = $controlador->obtenerTarifas($idInstalacion);
+
+        // Devolver resultados en formato JSON
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($tarifas);
+        exit;
+
+
     default:
         echo "Página no encontrada.";
         break;
