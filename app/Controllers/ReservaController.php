@@ -60,6 +60,23 @@ public function cambiarEstado($idReserva, $nuevoEstado)
         $nuevoEstado
     );
 }
+// Modificar una reservación de un cliente
+public function modificarReservaCliente($idReserva, $idCliente, $datos)
+{
+    return $this->reserva->modificarReservaCliente(
+        $idReserva,
+        $idCliente,
+        $datos
+    );
+}
+// Cancelar una reservación de un cliente
+public function cancelarReservaCliente($idReserva, $idCliente)
+{
+    return $this->reserva->cancelarReservaCliente(
+        $idReserva,
+        $idCliente
+    );
+}
         // Consultar clientes
     public function obtenerClientes()
     {

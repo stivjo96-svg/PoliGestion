@@ -91,6 +91,7 @@ $nombreCliente = $clienteActual['nombres'] . ' ' .
                             <tr>
                                 <th>Instalación</th>
                                 <th>Fecha</th>
+                                <th class="text-center">Acciones</th>
                                 <th>Horario</th>
                                 <th>Tarifa</th>
                                 <th>Estado</th>
@@ -146,6 +147,43 @@ $nombreCliente = $clienteActual['nombres'] . ' ' .
                                     <td>
                                         <?= htmlspecialchars($reserva['fecha_solicitud'] ?? '', ENT_QUOTES, 'UTF-8') ?>
                                     </td>
+
+<td class="text-center">
+
+    <?php if (in_array($estado, ['Pendiente', 'Confirmada'], true)): ?>
+
+        <a href="index.php?pagina=editar_reserva_cliente&id_reserva=<?= (int) $reserva['id_reserva'] ?>"
+           class="btn btn-warning btn-sm">
+            <i class="bi bi-pencil-square"></i>
+            Modificar
+        </a>
+
+
+<form action="index.php?pagina=cancelar_reserva_cliente"
+      method="POST"
+      class="d-inline">
+
+    <input type="hidden"
+           name="id_reserva"
+           value="<?= (int) $reserva['id_reserva'] ?>">
+
+    <button type="submit"
+            class="btn btn-danger btn-sm"
+            onclick="return confirm('¿Estás seguro de que deseas cancelar esta reservación?');">
+        Cancelar
+    </button>
+
+</form>
+
+
+    <?php else: ?>
+
+        <span class="text-muted">No disponible</span>
+
+    <?php endif; ?>
+
+</td>
+
 
                                 </tr>
 

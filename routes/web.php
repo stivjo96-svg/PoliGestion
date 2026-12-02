@@ -260,6 +260,79 @@ case 'mis_reservas':
     require_once __DIR__ . '/../app/Views/reservas/mis_reservas.php';
     break;
 
+
+    // MODIFICAR UNA RESERVACIÓN DEL CLIENTE
+    case 'modificar_reserva_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir únicamente clientes
+        if ((int) $_SESSION['id_rol'] !== 4) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Aceptar únicamente POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=mis_reservas');
+            exit;
+        }
+
+        $controlador = new ReservaController();
+
+        // Obtener el cliente de la sesión
+        $clienteActual = $controlador->obtenerClientePorUsuario(
+            (int) $_SESSION['id_usuario']
+        );
+
+        if (!$clienteActual) {
+            http_response_code(403);
+            echo "No se encontró un cliente activo.";
+            exit;
+        }
+
+        $idReserva = filter_input(
+            INPUT_POST,
+            'id_reserva',
+            FILTER_VALIDATE_INT
+        );
+
+        $datos = [
+            'id_instalacion' => (int) ($_POST['id_instalacion'] ?? 0),
+            'id_tarifa' => (int) ($_POST['id_tarifa'] ?? 0),
+            'fecha_reserva' => $_POST['fecha_reserva'] ?? '',
+            'hora_inicio' => $_POST['hora_inicio'] ?? '',
+            'hora_fin' => $_POST['hora_fin'] ?? '',
+            'observaciones' => trim($_POST['observaciones'] ?? '')
+        ];
+
+        try {
+            if (!$idReserva || $idReserva < 1) {
+                throw new Exception('El número de reservación no es válido.');
+            }
+
+            $controlador->modificarReservaCliente(
+                $idReserva,
+                (int) $clienteActual['id_cliente'],
+                $datos
+            );
+
+            $_SESSION['mensaje_reserva'] =
+                'La modificación fue enviada y está pendiente de aprobación.';
+
+        } catch (Throwable $e) {
+            $_SESSION['mensaje_reserva'] = $e->getMessage();
+        }
+
+        header('Location: index.php?pagina=mis_reservas');
+        exit;
+
+
     // PANEL DEL ADMINISTRADOR
     case 'dashboard':
 
@@ -278,6 +351,139 @@ case 'mis_reservas':
 
         require_once __DIR__ . '/../app/Views/dashboard/index.php';
         break;
+
+
+    // CANCELAR UNA RESERVACIÓN DEL CLIENTE
+    case 'cancelar_reserva_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir únicamente clientes
+        if ((int) $_SESSION['id_rol'] !== 4) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Aceptar únicamente POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=mis_reservas');
+            exit;
+        }
+
+        $controlador = new ReservaController();
+
+        // Identificar al cliente mediante su sesión
+        $clienteActual = $controlador->obtenerClientePorUsuario(
+            (int) $_SESSION['id_usuario']
+        );
+
+        if (!$clienteActual) {
+            http_response_code(403);
+            echo "No existe un cliente activo asociado a esta cuenta.";
+            exit;
+        }
+
+        $idReserva = filter_input(
+            INPUT_POST,
+            'id_reserva',
+            FILTER_VALIDATE_INT
+        );
+
+        try {
+            if (!$idReserva || $idReserva < 1) {
+                throw new Exception('El número de reservación no es válido.');
+            }
+
+            $controlador->cancelarReservaCliente(
+                $idReserva,
+                (int) $clienteActual['id_cliente']
+            );
+
+            $_SESSION['mensaje_reserva'] =
+                'La reservación fue cancelada correctamente.';
+
+            $_SESSION['tipo_mensaje_reserva'] = 'success';
+
+        } catch (Throwable $e) {
+
+            $_SESSION['mensaje_reserva'] = $e->getMessage();
+            $_SESSION['tipo_mensaje_reserva'] = 'danger';
+        }
+
+        header('Location: index.php?pagina=mis_reservas');
+        exit;
+
+
+    // MOSTRAR FORMULARIO PARA EDITAR UNA RESERVACIÓN
+    case 'editar_reserva_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir únicamente clientes
+        if ((int) $_SESSION['id_rol'] !== 4) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        $controlador = new ReservaController();
+
+        // Identificar al cliente mediante su sesión
+        $clienteActual = $controlador->obtenerClientePorUsuario(
+            (int) $_SESSION['id_usuario']
+        );
+
+        if (!$clienteActual) {
+            http_response_code(403);
+            echo "No existe un cliente activo asociado a esta cuenta.";
+            exit;
+        }
+
+        // Validar el ID de la reservación
+        $idReserva = filter_input(
+            INPUT_GET,
+            'id_reserva',
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$idReserva || $idReserva < 1) {
+            header('Location: index.php?pagina=mis_reservas');
+            exit;
+        }
+
+        // Consultar la reservación
+        $reservaEditar = $controlador->buscarPorId($idReserva);
+
+        // Comprobar que pertenezca al cliente
+        if (
+            !$reservaEditar ||
+            (int) $reservaEditar['id_cliente'] !== (int) $clienteActual['id_cliente']
+        ) {
+            http_response_code(403);
+            echo "No puedes modificar esta reservación.";
+            exit;
+        }
+
+        // Consultar instalaciones disponibles
+        $instalaciones = $controlador->obtenerInstalaciones();
+
+        // Consultar tarifas de la instalación actual
+        $tarifas = $controlador->obtenerTarifas(
+            (int) $reservaEditar['id_instalacion']
+        );
+
+        require_once __DIR__ . '/../app/Views/reservas/editar.php';
+        break;
+
 
     // FORMULARIO PARA CREAR USUARIOS
     case 'crear_usuario':
