@@ -26,6 +26,12 @@ class UsuarioController
         return $this->usuario->guardar($datos);
     }
 
+    // Crear cuenta de acceso para un cliente existente
+public function crearCuentaCliente($datos, $idCliente)
+{
+    return $this->usuario->crearCuentaCliente($datos, $idCliente);
+}
+
     // Consultar un usuario por su ID
     public function buscarPorId($id)
     {

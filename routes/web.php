@@ -4,6 +4,7 @@ require_once __DIR__ . '/../app/Controllers/AuthController.php';
 require_once __DIR__ . '/../app/Controllers/UsuarioController.php';
 require_once __DIR__ . '/../app/Controllers/InstalacionController.php';
 require_once __DIR__ . '/../app/Controllers/ReservaController.php';
+require_once __DIR__ . '/../app/Controllers/ClienteController.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -13,6 +14,15 @@ $pagina = $_GET['pagina'] ?? 'login';
 
 switch ($pagina) {
 
+    // CERRAR SESIÓN
+    case 'logout':
+
+        $auth = new AuthController();
+        $auth->cerrarSesion();
+        break;
+
+    // INICIO DE SESIÓN
+    
     // INICIO DE SESIÓN
     case 'login':
 
@@ -25,6 +35,14 @@ switch ($pagina) {
             $clave = $_POST['clave'] ?? '';
 
             if ($auth->autenticar($nombreUsuario, $clave)) {
+
+                // Redirigir al cliente a su propio panel
+                if ((int) $_SESSION['id_rol'] === 4) {
+                    header('Location: index.php?pagina=panel_cliente');
+                    exit;
+                }
+
+                // Los demás roles van al panel general
                 header('Location: index.php?pagina=dashboard');
                 exit;
             }
@@ -35,6 +53,212 @@ switch ($pagina) {
         require_once __DIR__ . '/../app/Views/auth/login.php';
         break;
 
+        // PANEL DEL CLIENTE
+case 'panel_cliente':
+
+    // Verificar que exista una sesión
+    if (!isset($_SESSION['id_usuario'])) {
+        header('Location: index.php?pagina=login');
+        exit;
+    }
+
+    // Permitir únicamente el acceso a clientes
+    if ((int) $_SESSION['id_rol'] !== 4) {
+        http_response_code(403);
+        echo "Acceso denegado. Esta sección es exclusiva para clientes.";
+        exit;
+    }
+
+    // Obtener los datos del cliente que inició sesión
+$controladorClientes = new ClienteController();
+
+$clienteActual = $controladorClientes->buscarPorUsuario(
+    (int) $_SESSION['id_usuario']
+);
+
+if (!$clienteActual) {
+    http_response_code(403);
+    echo "No se encontró un registro de cliente asociado a esta cuenta.";
+    exit;
+}
+
+// Mostrar el panel del cliente
+require_once __DIR__ . '/../app/Views/clientes/panel.php';
+break;
+
+// FORMULARIO DE SOLICITUD DE RESERVA PARA CLIENTES
+case 'solicitar_reserva':
+
+    // Verificar que exista una sesión
+    if (!isset($_SESSION['id_usuario'])) {
+        header('Location: index.php?pagina=login');
+        exit;
+    }
+
+    // Verificar que sea cliente
+    if ((int) $_SESSION['id_rol'] !== 4) {
+        http_response_code(403);
+        echo "Acceso denegado.";
+        exit;
+    }
+
+    $controlador = new ReservaController();
+
+    // Identificar automáticamente al cliente
+    $clienteActual = $controlador->obtenerClientePorUsuario(
+        (int) $_SESSION['id_usuario']
+    );
+
+    if (!$clienteActual) {
+        http_response_code(403);
+        echo "No existe un cliente activo asociado a esta cuenta.";
+        exit;
+    }
+
+    // Consultar instalaciones reservables
+    $instalaciones = $controlador->obtenerInstalaciones();
+
+    require_once __DIR__ . '/../app/Views/reservas/solicitar.php';
+    break;
+
+    // CONSULTAR TARIFAS PARA CLIENTES
+case 'obtener_tarifas_cliente':
+
+    // Verificar sesión
+    if (!isset($_SESSION['id_usuario'])) {
+        http_response_code(401);
+        exit;
+    }
+
+    // Permitir únicamente clientes
+    if ((int) $_SESSION['id_rol'] !== 4) {
+        http_response_code(403);
+        exit;
+    }
+
+    $idInstalacion = filter_input(
+        INPUT_GET,
+        'id_instalacion',
+        FILTER_VALIDATE_INT
+    );
+
+    header('Content-Type: application/json; charset=utf-8');
+
+    if (!$idInstalacion || $idInstalacion < 1) {
+        http_response_code(400);
+        echo json_encode([]);
+        exit;
+    }
+
+    $controlador = new ReservaController();
+    $tarifas = $controlador->obtenerTarifas($idInstalacion);
+
+    echo json_encode($tarifas);
+    exit;
+
+    // GUARDAR SOLICITUD DE RESERVA DEL CLIENTE
+case 'guardar_solicitud_cliente':
+
+    // Verificar que exista una sesión
+    if (!isset($_SESSION['id_usuario'])) {
+        header('Location: index.php?pagina=login');
+        exit;
+    }
+
+    // Permitir únicamente clientes
+    if ((int) $_SESSION['id_rol'] !== 4) {
+        http_response_code(403);
+        echo "Acceso denegado.";
+        exit;
+    }
+
+    // Aceptar únicamente solicitudes POST
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Location: index.php?pagina=panel_cliente');
+        exit;
+    }
+
+    $controlador = new ReservaController();
+
+    // Identificar automáticamente al cliente
+    $clienteActual = $controlador->obtenerClientePorUsuario(
+        (int) $_SESSION['id_usuario']
+    );
+
+    if (!$clienteActual) {
+        http_response_code(403);
+        echo "No existe un cliente activo asociado a esta cuenta.";
+        exit;
+    }
+
+    // Recoger los datos del formulario
+    $datos = [
+        'id_instalacion' => (int) ($_POST['id_instalacion'] ?? 0),
+        'id_tarifa' => (int) ($_POST['id_tarifa'] ?? 0),
+        'fecha_reserva' => trim($_POST['fecha_reserva'] ?? ''),
+        'hora_inicio' => trim($_POST['hora_inicio'] ?? ''),
+        'hora_fin' => trim($_POST['hora_fin'] ?? ''),
+        'observaciones' => trim($_POST['observaciones'] ?? '')
+    ];
+
+    try {
+
+        $controlador->guardarSolicitudCliente(
+            (int) $clienteActual['id_cliente'],
+            $datos
+        );
+
+        $_SESSION['mensaje_reserva'] =
+            'Tu solicitud de reservación fue enviada correctamente.';
+
+        $_SESSION['tipo_mensaje_reserva'] = 'success';
+
+    } catch (Exception $e) {
+
+        $_SESSION['mensaje_reserva'] = $e->getMessage();
+        $_SESSION['tipo_mensaje_reserva'] = 'danger';
+
+    }
+
+    header('Location: index.php?pagina=mis_reservas');
+    exit;
+
+    // CONSULTAR RESERVACIONES DEL CLIENTE
+case 'mis_reservas':
+
+    // Verificar que exista una sesión
+    if (!isset($_SESSION['id_usuario'])) {
+        header('Location: index.php?pagina=login');
+        exit;
+    }
+
+    // Permitir únicamente clientes
+    if ((int) $_SESSION['id_rol'] !== 4) {
+        http_response_code(403);
+        echo "Acceso denegado.";
+        exit;
+    }
+
+    $controlador = new ReservaController();
+
+    // Identificar automáticamente al cliente
+    $clienteActual = $controlador->obtenerClientePorUsuario(
+        (int) $_SESSION['id_usuario']
+    );
+
+    if (!$clienteActual) {
+        http_response_code(403);
+        echo "No existe un cliente activo asociado a esta cuenta.";
+        exit;
+    }
+
+    // Consultar únicamente sus reservaciones
+    $reservas = $controlador->obtenerReservasPorCliente(
+        (int) $clienteActual['id_cliente']
+    );
+
+    require_once __DIR__ . '/../app/Views/reservas/mis_reservas.php';
+    break;
 
     // PANEL DEL ADMINISTRADOR
     case 'dashboard':
@@ -71,29 +295,37 @@ switch ($pagina) {
             exit;
         }
 
+        $controladorClientes = new ClienteController();
+$clientesDisponibles = $controladorClientes->obtenerSinCuenta();
+
                 require_once __DIR__ . '/../app/Views/usuarios/crear.php';
         break;
 
 
+    
     // GUARDAR NUEVO USUARIO
     case 'guardar_usuario':
 
+        // Verificar sesión
         if (!isset($_SESSION['id_usuario'])) {
             header('Location: index.php?pagina=login');
             exit;
         }
 
+        // Solo el administrador puede crear usuarios
         if ((int) $_SESSION['id_rol'] !== 1) {
             http_response_code(403);
             echo "Acceso denegado.";
             exit;
         }
 
+        // Aceptar únicamente solicitudes POST
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: index.php?pagina=usuarios');
             exit;
         }
 
+        // Recoger datos del formulario
         $datos = [
             'nombre_completo' => trim($_POST['nombre_completo'] ?? ''),
             'correo' => trim($_POST['correo'] ?? ''),
@@ -102,11 +334,107 @@ switch ($pagina) {
             'id_rol' => (int) ($_POST['id_rol'] ?? 0)
         ];
 
+        // Validar datos generales
+        if (
+            $datos['nombre_completo'] === '' ||
+            !filter_var($datos['correo'], FILTER_VALIDATE_EMAIL) ||
+            $datos['nombre_usuario'] === '' ||
+            strlen($datos['clave']) < 8 ||
+            $datos['id_rol'] < 1 ||
+            $datos['id_rol'] > 4
+        ) {
+            $_SESSION['mensaje_usuarios'] =
+                'Verifique los datos. La contraseña debe tener al menos 8 caracteres.';
+            $_SESSION['tipo_mensaje'] = 'danger';
+
+            header('Location: index.php?pagina=crear_usuario');
+            exit;
+        }
+
         $controlador = new UsuarioController();
+
+        try {
+
+            if ($datos['id_rol'] === 4) {
+
+                $idCliente = (int) ($_POST['id_cliente'] ?? 0);
+
+                if ($idCliente < 1) {
+                    throw new Exception(
+                        'Debe seleccionar un cliente registrado.'
+                    );
+                }
+
+                $controlador->crearCuentaCliente(
+                    $datos,
+                    $idCliente
+                );
+
+            } else {
+
+                $controlador->guardar($datos);
+
+            }
+
+            $_SESSION['mensaje_usuarios'] =
+                'Usuario registrado correctamente.';
+
+            $_SESSION['tipo_mensaje'] = 'success';
+
+            header('Location: index.php?pagina=usuarios');
+            exit;
+
+        } catch (Throwable $e) {
+
+            $_SESSION['mensaje_usuarios'] = $e->getMessage();
+            $_SESSION['tipo_mensaje'] = 'danger';
+
+            header('Location: index.php?pagina=crear_usuario');
+            exit;
+        }
+
+        
+$datos = [
+    'nombre_completo' => trim($_POST['nombre_completo'] ?? ''),
+    'correo' => trim($_POST['correo'] ?? ''),
+    'nombre_usuario' => trim($_POST['nombre_usuario'] ?? ''),
+    'clave' => $_POST['clave'] ?? '',
+    'id_rol' => (int) ($_POST['id_rol'] ?? 0)
+];
+
+$controlador = new UsuarioController();
+
+try {
+
+    if ($datos['id_rol'] === 4) {
+
+        $idCliente = (int) ($_POST['id_cliente'] ?? 0);
+
+        if ($idCliente < 1) {
+            throw new Exception('Debe seleccionar un cliente registrado.');
+        }
+
+        $controlador->crearCuentaCliente($datos, $idCliente);
+
+    } else {
+
         $controlador->guardar($datos);
 
-        header('Location: index.php?pagina=usuarios');
-        exit;
+    }
+
+    $_SESSION['mensaje_usuarios'] = 'Usuario registrado correctamente.';
+    $_SESSION['tipo_mensaje'] = 'success';
+
+} catch (Throwable $e) {
+
+    $_SESSION['mensaje_usuarios'] = $e->getMessage();
+    $_SESSION['tipo_mensaje'] = 'danger';
+
+}
+
+header('Location: index.php?pagina=usuarios');
+exit;
+
 
     // FORMULARIO PARA EDITAR USUARIOS
     case 'editar_usuario':
@@ -307,6 +635,184 @@ switch ($pagina) {
         // Mostrar la vista
         require_once __DIR__ . '/../app/Views/reservas/index.php';
         break;
+
+    // GESTIÓN DE CLIENTES
+    case 'clientes':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir acceso al administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Consultar clientes
+        $controlador = new ClienteController();
+        $clientes = $controlador->listar();
+
+        // Mostrar la vista
+        require_once __DIR__ . '/../app/Views/clientes/index.php';
+        break;
+
+    // FORMULARIO PARA CREAR CLIENTES
+    case 'crear_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        require_once __DIR__ . '/../app/Views/clientes/crear.php';
+        break;
+
+
+    // GUARDAR NUEVO CLIENTE
+    case 'guardar_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Aceptar únicamente solicitudes POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=clientes');
+            exit;
+        }
+
+        // Recoger los datos del formulario
+        $datos = [
+            'cedula' => trim($_POST['cedula'] ?? ''),
+            'nombres' => trim($_POST['nombres'] ?? ''),
+            'apellidos' => trim($_POST['apellidos'] ?? ''),
+            'telefono' => trim($_POST['telefono'] ?? ''),
+            'correo' => trim($_POST['correo'] ?? ''),
+            'direccion' => trim($_POST['direccion'] ?? ''),
+            'id_usuario' => null
+        ];
+
+        // Registrar cliente
+        $controlador = new ClienteController();
+        $resultado = $controlador->guardar($datos);
+
+        // Guardar mensaje para mostrarlo en el listado
+        $_SESSION['mensaje_clientes'] = $resultado['mensaje'];
+        $_SESSION['tipo_mensaje'] = $resultado['exito']
+            ? 'success'
+            : 'danger';
+
+        header('Location: index.php?pagina=clientes');
+        exit;
+        
+
+    // FORMULARIO PARA EDITAR CLIENTES
+    case 'editar_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Obtener ID del cliente
+        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+
+        if (!$id || $id < 1) {
+            header('Location: index.php?pagina=clientes');
+            exit;
+        }
+
+        // Buscar cliente
+        $controlador = new ClienteController();
+        $cliente = $controlador->buscarPorId($id);
+
+        if (!$cliente) {
+            header('Location: index.php?pagina=clientes');
+            exit;
+        }
+
+        // Mostrar formulario
+        require_once __DIR__ . '/../app/Views/clientes/editar.php';
+        break;
+
+
+    // ACTUALIZAR CLIENTES
+    case 'actualizar_cliente':
+
+        // Verificar sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Aceptar únicamente solicitudes POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=clientes');
+            exit;
+        }
+
+        // Recoger datos del formulario
+        $id = (int) ($_POST['id_cliente'] ?? 0);
+
+        $datos = [
+            'cedula' => trim($_POST['cedula'] ?? ''),
+            'nombres' => trim($_POST['nombres'] ?? ''),
+            'apellidos' => trim($_POST['apellidos'] ?? ''),
+            'telefono' => trim($_POST['telefono'] ?? ''),
+            'correo' => trim($_POST['correo'] ?? ''),
+            'direccion' => trim($_POST['direccion'] ?? '')
+        ];
+
+        // Actualizar cliente
+        $controlador = new ClienteController();
+        $resultado = $controlador->actualizar($id, $datos);
+
+        // Guardar mensaje
+        $_SESSION['mensaje_clientes'] = $resultado['mensaje'];
+        $_SESSION['tipo_mensaje'] = $resultado['exito']
+            ? 'success'
+            : 'danger';
+
+        header('Location: index.php?pagina=clientes');
+        exit;
+
+
             // FORMULARIO PARA CREAR UNA RESERVACIÓN
     case 'crear_reserva':
 
@@ -369,6 +875,59 @@ switch ($pagina) {
         // Guardar la reservación
         $controlador = new ReservaController();
         $controlador->guardar($datos);
+
+        header('Location: index.php?pagina=reservas');
+        exit;
+
+
+    // CONFIRMAR O RECHAZAR UNA SOLICITUD DE RESERVA
+    case 'cambiar_estado_reserva':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir únicamente administrador y cuidador
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Aceptar únicamente solicitudes POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=reservas');
+            exit;
+        }
+
+        // Recoger y validar los datos
+        $idReserva = filter_input(
+            INPUT_POST,
+            'id_reserva',
+            FILTER_VALIDATE_INT
+        );
+
+        $nuevoEstado = $_POST['nuevo_estado'] ?? '';
+
+        if (!$idReserva || $idReserva < 1 ||
+            !in_array($nuevoEstado, ['Confirmada', 'Rechazada'], true)) {
+            $_SESSION['mensaje_reserva'] = 'Los datos enviados no son válidos.';
+            header('Location: index.php?pagina=reservas');
+            exit;
+        }
+
+        // Cambiar el estado de la reserva
+        try {
+            $controlador = new ReservaController();
+            $controlador->cambiarEstado($idReserva, $nuevoEstado);
+
+            $_SESSION['mensaje_reserva'] =
+                'La solicitud fue procesada correctamente.';
+        } catch (Throwable $e) {
+            $_SESSION['mensaje_reserva'] = $e->getMessage();
+        }
 
         header('Location: index.php?pagina=reservas');
         exit;

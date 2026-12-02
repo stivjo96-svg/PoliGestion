@@ -32,6 +32,34 @@ class ReservaController
         return $this->reserva->guardar($datos);
     }
 
+    // Registrar solicitud de reserva de un cliente
+public function guardarSolicitudCliente($idCliente, $datos)
+{
+    return $this->reserva->guardarSolicitudCliente(
+        $idCliente,
+        $datos
+    );
+}
+
+// Obtener cliente mediante su cuenta de usuario
+public function obtenerClientePorUsuario($idUsuario)
+{
+    return $this->reserva->obtenerClientePorUsuario($idUsuario);
+}
+
+// Consultar reservaciones de un cliente
+public function obtenerReservasPorCliente($idCliente)
+{
+    return $this->reserva->obtenerPorCliente($idCliente);
+}
+// Confirmar o rechazar una solicitud
+public function cambiarEstado($idReserva, $nuevoEstado)
+{
+    return $this->reserva->cambiarEstado(
+        $idReserva,
+        $nuevoEstado
+    );
+}
         // Consultar clientes
     public function obtenerClientes()
     {

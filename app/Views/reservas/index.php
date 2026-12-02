@@ -45,6 +45,7 @@
                             <th>Hora fin</th>
                             <th>Tarifa</th>
                             <th>Estado</th>
+                            <th class="text-center">Acciones</th>
                         </tr>
                     </thead>
 
@@ -101,6 +102,59 @@
                                             <?= htmlspecialchars($estado) ?>
                                         </span>
                                     </td>
+
+<td class="text-center">
+
+    <?php if ($estado === 'Pendiente'): ?>
+
+        <div class="d-flex justify-content-center gap-2">
+
+            <form action="index.php?pagina=cambiar_estado_reserva"
+                  method="POST">
+
+                <input type="hidden"
+                       name="id_reserva"
+                       value="<?= (int) $reserva['id_reserva'] ?>">
+
+                <input type="hidden"
+                       name="nuevo_estado"
+                       value="Confirmada">
+
+                <button type="submit"
+                        class="btn btn-success btn-sm"
+                        onclick="return confirm('¿Confirmar esta solicitud?');">
+                    Confirmar
+                </button>
+            </form>
+
+            <form action="index.php?pagina=cambiar_estado_reserva"
+                  method="POST">
+
+                <input type="hidden"
+                       name="id_reserva"
+                       value="<?= (int) $reserva['id_reserva'] ?>">
+
+                <input type="hidden"
+                       name="nuevo_estado"
+                       value="Rechazada">
+
+                <button type="submit"
+                        class="btn btn-danger btn-sm"
+                        onclick="return confirm('¿Rechazar esta solicitud?');">
+                    Rechazar
+                </button>
+            </form>
+
+        </div>
+
+    <?php else: ?>
+
+        <span class="text-muted">Sin acciones</span>
+
+    <?php endif; ?>
+
+</td>
+
                                 </tr>
 
                             <?php endforeach; ?>
@@ -108,7 +162,7 @@
                         <?php else: ?>
 
                             <tr>
-                                <td colspan="8" class="text-center text-muted py-4">
+                                <td colspan="9" class="text-center text-muted py-4">-4">
                                     No hay reservaciones registradas.
                                 </td>
                             </tr>

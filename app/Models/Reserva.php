@@ -57,6 +57,29 @@ class Reserva
         return $consulta->fetch(PDO::FETCH_ASSOC);
     }
 
+    // Buscar cliente mediante su cuenta de usuario
+public function obtenerClientePorUsuario($idUsuario)
+{
+    $sql = "SELECT
+                id_cliente,
+                cedula,
+                nombres,
+                apellidos,
+                correo
+            FROM cliente
+            WHERE id_usuario = :id_usuario
+              AND estado = 'Activo'
+            LIMIT 1";
+
+    $consulta = $this->conexion->prepare($sql);
+
+    $consulta->execute([
+        ':id_usuario' => $idUsuario
+    ]);
+
+    return $consulta->fetch(PDO::FETCH_ASSOC);
+}
+
     // Registrar una nueva reservación
     public function guardar($datos)
     {
@@ -146,4 +169,281 @@ class Reserva
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    // Verificar si existe una reserva en el mismo horario
+public function existeConflictoHorario(
+    $idInstalacion,
+    $fecha,
+    $horaInicio,
+    $horaFin
+) {
+    $sql = "SELECT COUNT(*)
+            FROM reserva
+            WHERE id_instalacion = :id_instalacion
+              AND fecha_reserva = :fecha
+              AND estado IN ('Pendiente', 'Confirmada')
+              AND hora_inicio < :hora_fin
+              AND hora_fin > :hora_inicio";
+
+    $consulta = $this->conexion->prepare($sql);
+
+    $consulta->execute([
+        ':id_instalacion' => $idInstalacion,
+        ':fecha' => $fecha,
+        ':hora_inicio' => $horaInicio,
+        ':hora_fin' => $horaFin
+    ]);
+
+    return (int) $consulta->fetchColumn() > 0;
+}
+// Verificar que la tarifa pertenezca a la instalación
+public function validarTarifaInstalacion($idTarifa, $idInstalacion)
+{
+    $sql = "SELECT COUNT(*)
+            FROM tarifa t
+            INNER JOIN instalacion i
+                ON t.id_instalacion = i.id_instalacion
+            WHERE t.id_tarifa = :id_tarifa
+              AND t.id_instalacion = :id_instalacion
+              AND i.es_reservable = 1
+              AND i.estado = 'Disponible'";
+
+    $consulta = $this->conexion->prepare($sql);
+
+    $consulta->execute([
+        ':id_tarifa' => $idTarifa,
+        ':id_instalacion' => $idInstalacion
+    ]);
+
+    return (int) $consulta->fetchColumn() > 0;
+}
+// Registrar solicitud de reserva de un cliente
+public function guardarSolicitudCliente($idCliente, $datos)
+{
+        // Validar fecha y horario
+    $fechaActual = date('Y-m-d');
+    $horaActual = date('H:i:s');
+
+    if ($datos['fecha_reserva'] < $fechaActual) {
+        throw new Exception(
+            'No puedes solicitar una reserva en una fecha pasada.'
+        );
+    }
+
+    if ($datos['hora_inicio'] >= $datos['hora_fin']) {
+        throw new Exception(
+            'La hora de finalización debe ser posterior a la hora de inicio.'
+        );
+    }
+
+    if (
+        $datos['fecha_reserva'] === $fechaActual &&
+        $datos['hora_inicio'] <= $horaActual
+    ) {
+        throw new Exception(
+            'No puedes solicitar un horario que ya comenzó.'
+        );
+    }
+    // Validar que el cliente exista y esté activo
+    $sql = "SELECT COUNT(*)
+            FROM cliente
+            WHERE id_cliente = :id_cliente
+              AND estado = 'Activo'";
+
+    $consulta = $this->conexion->prepare($sql);
+    $consulta->execute([
+        ':id_cliente' => $idCliente
+    ]);
+
+    if ((int) $consulta->fetchColumn() === 0) {
+        throw new Exception('El cliente no está registrado o está inactivo.');
+    }
+
+    // Verificar que la instalación y tarifa sean válidas
+    if (!$this->validarTarifaInstalacion(
+        $datos['id_tarifa'],
+        $datos['id_instalacion']
+    )) {
+        throw new Exception('La instalación o tarifa seleccionada no es válida.');
+    }
+
+    // Comprobar que no exista un cruce de horarios
+    if ($this->existeConflictoHorario(
+        $datos['id_instalacion'],
+        $datos['fecha_reserva'],
+        $datos['hora_inicio'],
+        $datos['hora_fin']
+    )) {
+        throw new Exception('La instalación ya tiene una reserva en ese horario.');
+    }
+
+    // Guardar la solicitud como pendiente
+    $sql = "INSERT INTO reserva (
+                id_cliente,
+                id_instalacion,
+                id_tarifa,
+                fecha_reserva,
+                hora_inicio,
+                hora_fin,
+                estado,
+                observaciones
+            ) VALUES (
+                :id_cliente,
+                :id_instalacion,
+                :id_tarifa,
+                :fecha_reserva,
+                :hora_inicio,
+                :hora_fin,
+                'Pendiente',
+                :observaciones
+            )";
+
+    $consulta = $this->conexion->prepare($sql);
+
+    return $consulta->execute([
+        ':id_cliente' => $idCliente,
+        ':id_instalacion' => $datos['id_instalacion'],
+        ':id_tarifa' => $datos['id_tarifa'],
+        ':fecha_reserva' => $datos['fecha_reserva'],
+        ':hora_inicio' => $datos['hora_inicio'],
+        ':hora_fin' => $datos['hora_fin'],
+        ':observaciones' => $datos['observaciones']
+    ]);
+}
+// Consultar las reservaciones de un cliente específico
+public function obtenerPorCliente($idCliente)
+{
+    $sql = "SELECT
+                r.id_reserva,
+                r.fecha_reserva,
+                r.hora_inicio,
+                r.hora_fin,
+                r.estado,
+                r.observaciones,
+                r.fecha_solicitud,
+                i.nombre AS nombre_instalacion,
+                t.valor AS valor_tarifa,
+                t.unidad_cobro
+            FROM reserva r
+            INNER JOIN instalacion i
+                ON r.id_instalacion = i.id_instalacion
+            INNER JOIN tarifa t
+                ON r.id_tarifa = t.id_tarifa
+            WHERE r.id_cliente = :id_cliente
+            ORDER BY r.fecha_reserva DESC,
+                     r.hora_inicio ASC";
+
+    $consulta = $this->conexion->prepare($sql);
+
+    $consulta->execute([
+        ':id_cliente' => $idCliente
+    ]);
+
+    return $consulta->fetchAll(PDO::FETCH_ASSOC);
+}
+// Confirmar o rechazar una solicitud de reserva
+public function cambiarEstado($idReserva, $nuevoEstado)
+{
+    if (!in_array($nuevoEstado, ['Confirmada', 'Rechazada'], true)) {
+        throw new Exception('El estado solicitado no es válido.');
+    }
+
+    try {
+
+        $this->conexion->beginTransaction();
+
+        // Obtener la reserva y bloquear su instalación
+        $sql = "SELECT id_instalacion
+                FROM reserva
+                WHERE id_reserva = :id_reserva
+                  AND estado = 'Pendiente'
+                LIMIT 1";
+
+        $consulta = $this->conexion->prepare($sql);
+        $consulta->execute([
+            ':id_reserva' => $idReserva
+        ]);
+
+        $reserva = $consulta->fetch(PDO::FETCH_ASSOC);
+
+        if (!$reserva) {
+            throw new Exception(
+                'La solicitud no existe o ya fue procesada.'
+            );
+        }
+
+        // Bloquear la instalación durante la validación
+        $sql = "SELECT id_instalacion
+                FROM instalacion
+                WHERE id_instalacion = :id_instalacion
+                FOR UPDATE";
+
+        $consulta = $this->conexion->prepare($sql);
+        $consulta->execute([
+            ':id_instalacion' => $reserva['id_instalacion']
+        ]);
+
+        if (!$consulta->fetch(PDO::FETCH_ASSOC)) {
+            throw new Exception('La instalación no existe.');
+        }
+
+        // Comprobar conflictos únicamente al confirmar
+        if ($nuevoEstado === 'Confirmada') {
+
+            $sql = "SELECT COUNT(*)
+                    FROM reserva actual
+                    INNER JOIN reserva otra
+                        ON actual.id_instalacion = otra.id_instalacion
+                       AND actual.fecha_reserva = otra.fecha_reserva
+                    WHERE actual.id_reserva = :id_reserva
+                      AND otra.id_reserva <> actual.id_reserva
+                      AND otra.estado = 'Confirmada'
+                      AND otra.hora_inicio < actual.hora_fin
+                      AND otra.hora_fin > actual.hora_inicio";
+
+            $consulta = $this->conexion->prepare($sql);
+
+            $consulta->execute([
+                ':id_reserva' => $idReserva
+            ]);
+
+            if ((int) $consulta->fetchColumn() > 0) {
+                throw new Exception(
+                    'No se puede confirmar: existe otra reserva confirmada en ese horario.'
+                );
+            }
+        }
+
+        // Actualizar únicamente solicitudes pendientes
+        $sql = "UPDATE reserva
+                SET estado = :estado
+                WHERE id_reserva = :id_reserva
+                  AND estado = 'Pendiente'";
+
+        $consulta = $this->conexion->prepare($sql);
+
+        $consulta->execute([
+            ':estado' => $nuevoEstado,
+            ':id_reserva' => $idReserva
+        ]);
+
+        if ($consulta->rowCount() !== 1) {
+            throw new Exception(
+                'No se pudo actualizar la solicitud.'
+            );
+        }
+
+        $this->conexion->commit();
+
+        return true;
+
+    } catch (Throwable $e) {
+
+        if ($this->conexion->inTransaction()) {
+            $this->conexion->rollBack();
+        }
+
+        throw $e;
+    }
+}
 }

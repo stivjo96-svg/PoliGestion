@@ -26,6 +26,25 @@
     <div class="card shadow-sm">
         <div class="card-body">
 
+        <?php if (isset($_SESSION['mensaje_usuarios'])): ?>
+
+    <div class="alert alert-<?= htmlspecialchars($_SESSION['tipo_mensaje'] ?? 'info') ?> alert-dismissible fade show" role="alert">
+
+        <?= htmlspecialchars($_SESSION['mensaje_usuarios']) ?>
+
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Cerrar"></button>
+
+    </div>
+
+    <?php
+    unset($_SESSION['mensaje_usuarios']);
+    unset($_SESSION['tipo_mensaje']);
+    ?>
+
+<?php endif; ?>
+
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="mb-0">Usuarios registrados</h5>
                 <a href="index.php?pagina=crear_usuario" class="btn btn-success">
@@ -113,5 +132,6 @@
 
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

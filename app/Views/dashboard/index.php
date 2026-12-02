@@ -63,8 +63,9 @@
 
             <a href="#" class="active">🏠 Panel principal</a>
             <a href="index.php?pagina=usuarios">👥 Usuarios</a>
-            <a href="#">🏟️ Instalaciones</a>
-            <a href="#">📅 Reservaciones</a>
+            <a href="index.php?pagina=logout">🚪 Cerrar sesión</a>
+            <a href="index.php?pagina=instalaciones">🏟️ Instalaciones</a>
+            <a href="index.php?pagina=reservas">📅 Reservaciones</a>
             <a href="#">💰 Finanzas</a>
             <a href="#">🎉 Eventos</a>
             <a href="#">🔧 Novedades</a>

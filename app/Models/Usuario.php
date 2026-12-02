@@ -121,6 +121,134 @@ class Usuario
         return true;
     }
 
+
+    
+    // Crear cuenta y vincularla con un cliente existente
+    public function crearCuentaCliente($datos, $idCliente)
+    {
+        try {
+            $this->conexion->beginTransaction();
+
+            // Buscar y bloquear el registro del cliente
+            $sql = "SELECT
+                        id_cliente,
+                        id_usuario,
+                        nombres,
+                        apellidos,
+                        correo,
+                        estado
+                    FROM cliente
+                    WHERE id_cliente = :id_cliente
+                    FOR UPDATE";
+
+            $consulta = $this->conexion->prepare($sql);
+            $consulta->execute([
+                ':id_cliente' => $idCliente
+            ]);
+
+            $cliente = $consulta->fetch(PDO::FETCH_ASSOC);
+
+            if (!$cliente) {
+                throw new Exception('El cliente seleccionado no existe.');
+            }
+
+            if ($cliente['estado'] !== 'Activo') {
+                throw new Exception('El cliente no está activo.');
+            }
+
+            if ($cliente['id_usuario'] !== null) {
+                throw new Exception('Este cliente ya tiene una cuenta de acceso.');
+            }
+
+            // Comprobar correo y nombre de usuario
+            $sql = "SELECT id_usuario
+                    FROM usuario
+                    WHERE correo = :correo
+                    OR nombre_usuario = :nombre_usuario
+                    LIMIT 1";
+
+            $consulta = $this->conexion->prepare($sql);
+            $consulta->execute([
+                ':correo' => $datos['correo'],
+                ':nombre_usuario' => $datos['nombre_usuario']
+            ]);
+
+            if ($consulta->fetch(PDO::FETCH_ASSOC)) {
+                throw new Exception(
+                    'El correo o nombre de usuario ya está registrado.'
+                );
+            }
+
+            // Crear cuenta con rol Cliente (rol 4)
+            $nombreCompleto = trim(
+                $cliente['nombres'] . ' ' . $cliente['apellidos']
+            );
+
+            $sql = "INSERT INTO usuario (
+                        id_rol,
+                        nombre_completo,
+                        correo,
+                        nombre_usuario,
+                        contrasena,
+                        estado
+                    ) VALUES (
+                        4,
+                        :nombre_completo,
+                        :correo,
+                        :nombre_usuario,
+                        :contrasena,
+                        'Activo'
+                    )";
+
+            $consulta = $this->conexion->prepare($sql);
+
+            $consulta->execute([
+                ':nombre_completo' => $nombreCompleto,
+                ':correo' => $datos['correo'],
+                ':nombre_usuario' => $datos['nombre_usuario'],
+                ':contrasena' => password_hash(
+                    $datos['clave'],
+                    PASSWORD_DEFAULT
+                )
+            ]);
+
+            $idUsuario = $this->conexion->lastInsertId();
+
+            // Vincular la cuenta con el cliente
+            $sql = "UPDATE cliente
+                    SET id_usuario = :id_usuario
+                    WHERE id_cliente = :id_cliente
+                    AND id_usuario IS NULL";
+
+            $consulta = $this->conexion->prepare($sql);
+
+            $consulta->execute([
+                ':id_usuario' => $idUsuario,
+                ':id_cliente' => $idCliente
+            ]);
+
+            if ($consulta->rowCount() !== 1) {
+                throw new Exception(
+                    'No se pudo vincular la cuenta con el cliente.'
+                );
+            }
+
+            $this->conexion->commit();
+
+            return true;
+
+        } catch (Throwable $e) {
+
+            if ($this->conexion->inTransaction()) {
+                $this->conexion->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+
+
     // Actualizar los datos de un usuario
     public function actualizar($datos)
     {
