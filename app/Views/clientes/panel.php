@@ -1,4 +1,3 @@
-
 <?php
 $nombreCliente = $clienteActual['nombres'] . ' ' .
                  $clienteActual['apellidos'];

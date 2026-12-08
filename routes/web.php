@@ -5,6 +5,7 @@ require_once __DIR__ . '/../app/Controllers/UsuarioController.php';
 require_once __DIR__ . '/../app/Controllers/InstalacionController.php';
 require_once __DIR__ . '/../app/Controllers/ReservaController.php';
 require_once __DIR__ . '/../app/Controllers/ClienteController.php';
+require_once __DIR__ . '/../app/Controllers/PagoController.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -865,6 +866,94 @@ exit;
         // Mostrar la vista
         require_once __DIR__ . '/../app/Views/clientes/index.php';
         break;
+
+            // GESTIÓN DE PAGOS
+    case 'pagos':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir administrador, cuidador y presidente
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2, 3], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Consultar reservaciones pendientes según el rol del usuario
+$controlador = new PagoController();
+
+$reservas = $controlador->listarReservasPendientesPago(
+    (int) $_SESSION['id_rol']
+);
+
+        // Mostrar el listado de pagos
+        require_once __DIR__ . '/../app/Views/pagos/index.php';
+        break;
+
+
+    // REGISTRAR PAGO EN EFECTIVO
+    case 'registrar_pago':
+
+        // Verificar que exista una sesión
+        if (!isset($_SESSION['id_usuario'])) {
+            header('Location: index.php?pagina=login');
+            exit;
+        }
+
+        // Permitir administrador, cuidador y presidente
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2, 3], true)) {
+            http_response_code(403);
+            echo "Acceso denegado.";
+            exit;
+        }
+
+        // Aceptar únicamente solicitudes POST
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?pagina=pagos');
+            exit;
+        }
+
+        // Validar el ID de la reservación
+        $idReserva = filter_input(
+            INPUT_POST,
+            'id_reserva',
+            FILTER_VALIDATE_INT
+        );
+
+        try {
+
+            if (!$idReserva || $idReserva < 1) {
+                throw new Exception('La reservación no es válida.');
+            }
+
+            $controlador = new PagoController();
+
+            $resultado = $controlador->registrarPago(
+                $idReserva,
+                (int) $_SESSION['id_usuario'],
+                (int) $_SESSION['id_rol']
+            );
+
+            $_SESSION['mensaje_pago'] =
+                'Pago registrado correctamente. Recibo: ' .
+                $resultado['numero_recibo'];
+
+            $_SESSION['tipo_mensaje_pago'] = 'success';
+
+        } catch (Throwable $e) {
+
+            $_SESSION['mensaje_pago'] = $e->getMessage();
+            $_SESSION['tipo_mensaje_pago'] = 'danger';
+        }
+
+        header('Location: index.php?pagina=pagos');
+        exit;
+
+
 
     // FORMULARIO PARA CREAR CLIENTES
     case 'crear_cliente':
