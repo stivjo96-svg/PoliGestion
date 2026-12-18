@@ -1,4 +1,3 @@
-
 <?php
 
 class Instalacion
@@ -19,6 +18,30 @@ class Instalacion
 
         $consulta = $this->conexion->prepare($sql);
         $consulta->execute();
+
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Consultar las tarifas activas y vigentes de todas las instalaciones
+    public function obtenerTarifasVigentes()
+    {
+        $fecha = (new DateTimeImmutable(
+            'now', new DateTimeZone('America/Guayaquil')
+        ))->format('Y-m-d');
+
+        $sql = "SELECT id_tarifa, id_instalacion, valor, tipo_usuario,
+                       unidad_cobro, descuento_porcentaje
+                FROM tarifa
+                WHERE estado = 'Activa'
+                  AND fecha_inicio <= :fecha_inicio
+                  AND (fecha_fin IS NULL OR fecha_fin >= :fecha_fin)
+                ORDER BY id_instalacion, tipo_usuario, fecha_inicio DESC, id_tarifa";
+
+        $consulta = $this->conexion->prepare($sql);
+        $consulta->execute([
+            ':fecha_inicio' => $fecha,
+            ':fecha_fin' => $fecha
+        ]);
 
         return $consulta->fetchAll(PDO::FETCH_ASSOC);
     }

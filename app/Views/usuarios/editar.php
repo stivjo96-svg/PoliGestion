@@ -1,92 +1,117 @@
-
 <?php
+$tituloPagina = 'Editar usuario';
 $usuario = $usuario ?? [];
+$opcionesMenu = [
+    ['dashboard', 'house-door-fill', 'Panel principal'],
+    ['usuarios', 'people-fill', 'Usuarios'],
+    ['clientes', 'person-vcard-fill', 'Clientes'],
+    ['instalaciones', 'building', 'Instalaciones'],
+    ['reservas', 'calendar-check-fill', 'Reservaciones'],
+    ['pagos', 'cash-stack', 'Pagos']
+];
+$rutaCerrarSesion = 'index.php?pagina=logout';
+$paginaActivaMenu = 'usuarios';
+$escapar = static function ($valor) {
+    return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
+};
+$roles = [
+    1 => 'Administrador',
+    2 => 'Cuidador',
+    3 => 'Presidente Club de Vóley',
+    4 => 'Cliente'
+];
+require __DIR__ . '/../layouts/header.php';
+require __DIR__ . '/../layouts/sidebar.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar usuario | PoliGestión</title>
+<main class="main-content usuarios-page usuarios-form-page">
+    <section class="modulo-encabezado d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="page-title"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>Editar usuario</h1>
+            <p class="page-subtitle mb-0">Modificar los datos de una cuenta de PoliGestión</p>
+        </div>
+        <a href="index.php?pagina=usuarios" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Volver a usuarios
+        </a>
+    </section>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
+    <?php if (isset($_SESSION['mensaje_usuarios'])): ?>
+        <?php
+        $tipo = $_SESSION['tipo_mensaje'] ?? 'info';
+        if (!in_array($tipo, ['success', 'danger', 'warning', 'info'], true)) {
+            $tipo = 'info';
+        }
+        ?>
+        <div class="alert alert-<?= $escapar($tipo) ?> alert-dismissible fade show" role="alert">
+            <?= $escapar($_SESSION['mensaje_usuarios']) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+        <?php unset($_SESSION['mensaje_usuarios'], $_SESSION['tipo_mensaje']); ?>
+    <?php endif; ?>
 
-<body class="bg-light">
-
-<div class="container py-5">
-
-    <div class="mb-4">
-        <h2>Editar usuario</h2>
-        <p class="text-muted">Modificar los datos de una cuenta de PoliGestión</p>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
-
-            <form method="POST" action="index.php?pagina=actualizar_usuario">
-
-                <input type="hidden" name="id_usuario"
-                        value="<?= htmlspecialchars($usuario['id_usuario'] ?? '') ?>">
-
-                <div class="row">
-
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Nombre completo</label>
-                        <input type="text" name="nombre_completo"
-                                class="form-control"
-                                value="<?= htmlspecialchars($usuario['nombre_completo'] ?? '') ?>"
-                                required maxlength="150">
+    <section class="card formulario-usuario">
+        <div class="card-header formulario-usuario-encabezado">
+            <div class="formulario-usuario-icono"><i class="bi bi-person-gear" aria-hidden="true"></i></div>
+            <div>
+                <h2 class="h5 mb-1">Datos de la cuenta</h2>
+                <p class="text-muted small mb-0">Los campos marcados con * son obligatorios.</p>
+            </div>
+        </div>
+        <form method="POST" action="index.php?pagina=actualizar_usuario">
+            <div class="card-body formulario-usuario-cuerpo">
+                <input type="hidden" name="id_usuario" value="<?= (int) ($usuario['id_usuario'] ?? 0) ?>">
+                <div class="row g-4">
+                <div class="col-md-6">
+                    <label for="nombre_completo" class="form-label">Nombre completo <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
+                        <input type="text" id="nombre_completo" name="nombre_completo" class="form-control"
+                               placeholder="Ingrese el nombre completo" value="<?= $escapar($usuario['nombre_completo'] ?? '') ?>" maxlength="150" autocomplete="off" required>
                     </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Correo electrónico</label>
-                        <input type="email" name="correo"
-                                class="form-control"
-                                value="<?= htmlspecialchars($usuario['correo'] ?? '') ?>"
-                                required maxlength="120">
+                </div>
+                <div class="col-md-6">
+                    <label for="correo" class="form-label">Correo electrónico <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope-fill" aria-hidden="true"></i></span>
+                        <input type="email" id="correo" name="correo" class="form-control"
+                               placeholder="usuario@correo.com" value="<?= $escapar($usuario['correo'] ?? '') ?>" maxlength="120" autocomplete="off" required>
                     </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Nombre de usuario</label>
-                        <input type="text" name="nombre_usuario"
-                                class="form-control"
-                                value="<?= htmlspecialchars($usuario['nombre_usuario'] ?? '') ?>"
-                                required maxlength="50">
+                </div>
+                <div class="col-md-6">
+                    <label for="nombre_usuario" class="form-label">Nombre de usuario <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                        <input type="text" id="nombre_usuario" name="nombre_usuario" class="form-control"
+                               placeholder="Ingrese el nombre de usuario" value="<?= $escapar($usuario['nombre_usuario'] ?? '') ?>" maxlength="50" autocomplete="off" required>
                     </div>
-
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Rol del usuario</label>
-                        <select name="id_rol" class="form-select" required>
-                            <option value="1" <?= (int)($usuario['id_rol'] ?? 0) === 1 ? 'selected' : '' ?>>Administrador</option>
-                            <option value="2" <?= (int)($usuario['id_rol'] ?? 0) === 2 ? 'selected' : '' ?>>Cuidador</option>
-                            <option value="3" <?= (int)($usuario['id_rol'] ?? 0) === 3 ? 'selected' : '' ?>>Presidente Club de Vóley</option>
-                            <option value="4" <?= (int)($usuario['id_rol'] ?? 0) === 4 ? 'selected' : '' ?>>Cliente</option>
+                </div>
+                <div class="col-md-6">
+                    <label for="id_rol" class="form-label">Rol del usuario <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-shield-lock-fill" aria-hidden="true"></i></span>
+                        <select name="id_rol" id="id_rol" class="form-select" required>
+                            <?php foreach ($roles as $idRol => $nombreRol): ?>
+                                <option value="<?= $idRol ?>" <?= (int) ($usuario['id_rol'] ?? 0) === $idRol ? 'selected' : '' ?>><?= $escapar($nombreRol) ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
-
                 </div>
-
-                <hr>
-
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-success">
-                        Guardar cambios
-                    </button>
-
-                    <a href="index.php?pagina=usuarios"
-                        class="btn btn-secondary">
-                        Cancelar
-                    </a>
                 </div>
+            </div>
+            <div class="formulario-usuario-nota mx-4 mb-4">
+                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                <span>La edición no modifica la contraseña actual.</span>
+            </div>
+            <div class="formulario-usuario-acciones">
+                <a href="index.php?pagina=usuarios" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancelar
+                </a>
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Guardar cambios
+                </button>
+            </div>
+        </form>
+    </section>
+</main>
 
-            </form>
-
-        </div>
-    </div>
-
-</div>
-
-</body>
-</html>
+<?php require __DIR__ . '/../layouts/footer.php'; ?>

@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../Core/Database/Connection.php';
@@ -17,7 +16,21 @@ class InstalacionController
     // Consultar todas las instalaciones
     public function listar()
     {
-        return $this->instalacion->obtenerTodas();
+        $instalaciones = $this->instalacion->obtenerTodas();
+
+        // Agrupar tarifas por instalación sin duplicar registros.
+        $tarifasPorInstalacion = [];
+        foreach ($this->instalacion->obtenerTarifasVigentes() as $tarifa) {
+            $tarifasPorInstalacion[(int) $tarifa['id_instalacion']][] = $tarifa;
+        }
+
+        foreach ($instalaciones as &$instalacion) {
+            $instalacion['tarifas'] =
+                $tarifasPorInstalacion[(int) $instalacion['id_instalacion']] ?? [];
+        }
+        unset($instalacion);
+
+        return $instalaciones;
     }
 
     // Buscar una instalación por su ID

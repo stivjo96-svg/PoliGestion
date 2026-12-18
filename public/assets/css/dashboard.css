@@ -1,0 +1,374 @@
+
+/* ==========================================
+    POLIGESTIÓN - DASHBOARD ADMINISTRATIVO
+   ========================================== */
+
+/* BIENVENIDA */
+
+.dashboard-bienvenida {
+    margin-bottom: 25px;
+}
+
+.dashboard-bienvenida h1 {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--azul-institucional);
+    margin-bottom: 5px;
+}
+
+.dashboard-bienvenida p {
+    color: var(--texto-secundario);
+    margin: 0;
+}
+
+/* TARJETAS ESTADÍSTICAS */
+
+.tarjeta-estadistica {
+    position: relative;
+    min-height: 155px;
+    padding: 22px;
+    border-radius: 12px;
+    color: white;
+    overflow: hidden;
+    box-shadow: var(--sombra);
+    transition: transform 0.2s ease;
+}
+
+.tarjeta-estadistica:hover {
+    transform: translateY(-4px);
+}
+
+.tarjeta-estadistica .icono {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.tarjeta-estadistica h3 {
+    color: inherit;
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.tarjeta-estadistica .valor {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.tarjeta-estadistica small {
+    opacity: 0.85;
+}
+
+.tarjeta-azul {
+    background: linear-gradient(135deg, #0866C6, #0755A5);
+}
+
+.tarjeta-verde {
+    background: linear-gradient(135deg, #16A34A, #12813B);
+}
+
+.tarjeta-oscura {
+    background: linear-gradient(135deg, #073B78, #052C59);
+}
+
+.tarjeta-clara {
+    background: linear-gradient(135deg, #DCFCE7, #BBF7D0);
+    color: #166534;
+}
+
+/* PANELES DEL DASHBOARD */
+
+.panel-dashboard {
+    background-color: white;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    box-shadow: var(--sombra);
+    height: 100%;
+}
+
+.panel-encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 18px;
+    border-bottom: 1px solid var(--borde);
+}
+
+.panel-encabezado h4 {
+    color: var(--azul-institucional);
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.panel-encabezado a {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.panel-contenido {
+    padding: 18px;
+}
+
+/* TABLA DE RESERVACIONES */
+
+.tabla-dashboard {
+    font-size: 14px;
+}
+
+.tabla-dashboard th {
+    font-size: 13px;
+}
+
+.sin-registros {
+    text-align: center;
+    padding: 35px 15px !important;
+    color: var(--texto-secundario) !important;
+}
+
+/* ACCESOS RÁPIDOS */
+
+.accesos-rapidos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.acceso-rapido {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 105px;
+    padding: 15px 8px;
+    background-color: #E7F0FC;
+    color: var(--azul-institucional);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.acceso-rapido i {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.acceso-rapido:hover {
+    background-color: var(--azul-institucional);
+    color: white;
+    transform: translateY(-3px);
+}
+
+/* BANNER INSTITUCIONAL */
+
+.banner-deportivo {
+    background: linear-gradient(
+        120deg,
+        #052C59 0%,
+        #073B78 65%,
+        #16A34A 100%
+    );
+    border-radius: 12px;
+    padding: 35px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    box-shadow: var(--sombra);
+}
+
+.banner-deportivo h2 {
+    font-size: 28px;
+    color: white;
+    font-style: italic;
+    margin-bottom: 8px;
+}
+
+.banner-deportivo p {
+    color: #DCFCE7;
+    margin: 0;
+}
+
+.banner-deportivo i {
+    font-size: 65px;
+    color: white;
+}
+
+/* PIE DE PÁGINA DEL DASHBOARD */
+
+.dashboard-page {
+    min-height: calc(100vh - 80px);
+}
+
+.dashboard-page + .footer {
+    margin-left: var(--ancho-sidebar);
+}
+
+/* DISEÑO RESPONSIVE */
+
+@media (max-width: 991px) {
+    .dashboard-page + .footer {
+        margin-left: 0;
+    }
+
+    .dashboard-bienvenida h1 {
+        font-size: 25px;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .tarjeta-estadistica {
+        min-height: 145px;
+        padding: 18px;
+    }
+
+    .dashboard-bienvenida h1 {
+        font-size: 23px;
+    }
+
+    .panel-encabezado h4 {
+        font-size: 15px;
+    }
+
+    .banner-deportivo {
+        flex-direction: column;
+        text-align: center;
+        padding: 25px;
+    }
+
+    .banner-deportivo h2 {
+        font-size: 22px;
+    }
+
+    .banner-deportivo i {
+        font-size: 45px;
+    }
+}
+
+
+/* ==========================================
+   BANNER DEPORTIVO INSTITUCIONAL
+   ========================================== */
+
+.banner-deportivo {
+    position: relative;
+    min-height: 220px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(5, 44, 89, 0.05) 0%,
+            rgba(5, 44, 89, 0.10) 30%,
+            rgba(5, 44, 89, 0.90) 65%,
+            rgba(5, 44, 89, 0.98) 100%
+        ),
+        url('../img/banner-deportivo.png');
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    padding: 35px 45px;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.banner-deportivo > div {
+    width: 48%;
+    text-align: center;
+}
+
+.banner-deportivo h2 {
+    color: #FFFFFF;
+    font-size: 32px;
+    font-weight: 700;
+    font-style: italic;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+}
+
+.banner-deportivo p {
+    color: #FFFFFF;
+    font-size: 15px;
+}
+
+.banner-deportivo i {
+    display: none;
+}
+
+.banner-deportivo::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: var(--verde-institucional);
+}
+
+/* BANNER RESPONSIVE */
+
+@media (max-width: 767px) {
+
+    .banner-deportivo {
+        min-height: 260px;
+
+        background-image:
+            linear-gradient(
+                0deg,
+                rgba(5,44,89,0.98),
+                rgba(5,44,89,0.05)
+            ),
+            url('../img/banner-deportivo.png');
+
+        justify-content: center;
+        align-items: flex-end;
+        padding: 25px 15px;
+    }
+
+    .banner-deportivo > div {
+        width: 100%;
+    }
+
+    .banner-deportivo h2 {
+        font-size: 24px;
+    }
+
+    .banner-deportivo p {
+        font-size: 13px;
+    }
+}
+
+/* AJUSTE FINAL DEL BANNER DEPORTIVO */
+
+@media (min-width: 768px) {
+
+    .banner-deportivo {
+        min-height: 220px;
+
+        background-color: #052C59;
+
+        background-image:
+            linear-gradient(
+                90deg,
+                transparent 0%,
+                transparent 40%,
+                #052C59 62%,
+                #052C59 100%
+            ),
+            url('../img/banner-deportivo.png');
+
+        background-size: 100% 100%, 60% 100%;
+        background-position: center, left center;
+        background-repeat: no-repeat;
+    }
+}

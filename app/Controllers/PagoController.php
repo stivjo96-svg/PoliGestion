@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../Core/Database/Connection.php';
@@ -14,33 +13,22 @@ class PagoController
         $this->pago = new Pago($conexion);
     }
 
-    // Consultar reservaciones pendientes de pago según el rol
-public function listarReservasPendientesPago($idRol)
-{
-    $instalacionesPermitidas = [];
-
-    switch ((int) $idRol) {
-
-        case 1: // Administrador
-            $instalacionesPermitidas = [1, 4, 5];
-            break;
-
-        case 2: // Cuidador
-            $instalacionesPermitidas = [1];
-            break;
-
-        case 3: // Presidente Club de Vóley
-            $instalacionesPermitidas = [4, 5];
-            break;
-
-        default:
-            return [];
+    // Las consultas del módulo comparten el mismo alcance por rol.
+    private function instalacionesPermitidas($idRol)
+    {
+        $permisos = [1 => [1, 4, 5], 2 => [1], 3 => [4, 5]];
+        return $permisos[(int) $idRol] ?? [];
     }
 
-    return $this->pago->obtenerReservasPendientesPago(
-        $instalacionesPermitidas
-    );
-}
+    public function listarReservasPendientesPago($idRol)
+    {
+        return $this->pago->obtenerReservasPendientesPago($this->instalacionesPermitidas($idRol));
+    }
+
+    public function listarHistorialPagos($idRol)
+    {
+        return $this->pago->obtenerHistorialPagos($this->instalacionesPermitidas($idRol));
+    }
 
     // Consultar el detalle de una reservación
     public function obtenerReservaParaPago($idReserva)

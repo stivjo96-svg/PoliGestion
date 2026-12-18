@@ -6,6 +6,7 @@ require_once __DIR__ . '/../app/Controllers/InstalacionController.php';
 require_once __DIR__ . '/../app/Controllers/ReservaController.php';
 require_once __DIR__ . '/../app/Controllers/ClienteController.php';
 require_once __DIR__ . '/../app/Controllers/PagoController.php';
+require_once __DIR__ . '/../app/Controllers/DashboardController.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -333,26 +334,55 @@ case 'mis_reservas':
         header('Location: index.php?pagina=mis_reservas');
         exit;
 
-
     // PANEL DEL ADMINISTRADOR
     case 'dashboard':
 
-        // Comprobar que exista una sesión
+        // Verificar sesión
         if (!isset($_SESSION['id_usuario'])) {
             header('Location: index.php?pagina=login');
             exit;
         }
 
-        // Comprobar que el usuario tenga el rol de administrador
+        // Verificar rol de administrador
         if ((int) $_SESSION['id_rol'] !== 1) {
             http_response_code(403);
             echo "Acceso denegado. No tienes permisos de administrador.";
             exit;
         }
 
-        require_once __DIR__ . '/../app/Views/dashboard/index.php';
-        break;
+        // Consultar información del dashboard
+        $errorDashboard = null;
 
+        try {
+
+            $controladorDashboard = new DashboardController();
+
+            $estadisticas =
+                $controladorDashboard->obtenerEstadisticas();
+
+            $proximasReservas =
+                $controladorDashboard->obtenerProximasReservas();
+
+        } catch (Throwable $e) {
+
+            error_log($e->getMessage());
+
+            $estadisticas = [
+                'reservas_activas' => null,
+                'total_usuarios' => null,
+                'ingresos_mes' => null,
+                'total_novedades' => null
+            ];
+
+            $proximasReservas = [];
+
+            $errorDashboard =
+                'No se pudo cargar la información del panel.';
+        }
+
+        require_once __DIR__ . '/../app/Views/dashboard/index.php';
+
+        break;
 
     // CANCELAR UNA RESERVACIÓN DEL CLIENTE
     case 'cancelar_reserva_cliente':
@@ -1265,6 +1295,13 @@ $reservas = $controlador->listarReservasPendientesPago(
         echo json_encode($tarifas);
         exit;
 
+        // GESTIÓN FINANCIERA
+        case 'finanzas':
+        case 'guardar_movimiento':
+        case 'resolver_movimiento':
+
+            require __DIR__ . '/finanzas.php';
+            break;
 
     default:
         echo "Página no encontrada.";

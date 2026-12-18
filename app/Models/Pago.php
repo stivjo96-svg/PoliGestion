@@ -1,4 +1,3 @@
-
 <?php
 
 class Pago
@@ -33,7 +32,8 @@ class Pago
                     CONCAT_WS(' ', c.nombres, c.apellidos) AS nombre_cliente,
                     i.nombre AS nombre_instalacion,
                     t.valor AS valor_tarifa,
-                    t.unidad_cobro
+                    t.unidad_cobro,
+                    t.descuento_porcentaje
                 FROM reserva r
                 INNER JOIN cliente c
                     ON r.id_cliente = c.id_cliente
@@ -62,7 +62,7 @@ public function obtenerReservaParaPago($idReserva)
     $sql = "SELECT
                 r.id_reserva,
                 r.id_cliente,
-                r.id_instalacion
+                r.id_instalacion,
                 r.fecha_reserva,
                 r.hora_inicio,
                 r.hora_fin,
@@ -71,7 +71,6 @@ public function obtenerReservaParaPago($idReserva)
                 i.nombre AS nombre_instalacion,
                 t.valor AS valor_tarifa,
                 t.unidad_cobro,
-                t.descuento_porcentaje
                 t.descuento_porcentaje
             FROM reserva r
             INNER JOIN cliente c
@@ -94,30 +93,69 @@ public function obtenerReservaParaPago($idReserva)
 // Calcular el valor total de una reservación
 public function calcularTotalReserva($reserva)
 {
-    $valorTarifa = (float) $reserva['valor_tarifa'];
-    $unidadCobro = strtolower(trim($reserva['unidad_cobro']));
+    $valor = $reserva['valor_tarifa'] ?? null;
+    $descuento = $reserva['descuento_porcentaje'] ?? 0;
+    $unidad = strtolower(trim((string) ($reserva['unidad_cobro'] ?? '')));
 
-    $horaInicio = strtotime($reserva['hora_inicio']);
-    $horaFin = strtotime($reserva['hora_fin']);
+    if (!is_numeric($valor) || !is_numeric($descuento)) {
+        return false;
+    }
+    $valor = (float) $valor;
+    $descuento = (float) $descuento;
+    if (!is_finite($valor) || !is_finite($descuento) || $valor < 0 || $descuento < 0 || $descuento > 100) {
+        return false;
+    }
 
-    $duracionHoras = ($horaFin - $horaInicio) / 3600;
+    // Las reservas existentes usan horarios dentro de un mismo día.
+    $segundos = static function ($hora) {
+        if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/D', (string) $hora, $partes)) {
+            return false;
+        }
+        return (int) $partes[1] * 3600 + (int) $partes[2] * 60 + (int) ($partes[3] ?? 0);
+    };
+    $inicio = $segundos($reserva['hora_inicio'] ?? '');
+    $fin = $segundos($reserva['hora_fin'] ?? '');
+    if ($inicio === false || $fin === false || $fin <= $inicio) {
+        return false;
+    }
 
-    if ($unidadCobro === 'hora') {
-        $total = $valorTarifa * $duracionHoras;
-    } elseif ($unidadCobro === 'partido') {
-        $total = $valorTarifa;
+    if ($unidad === 'hora') {
+        $total = $valor * (($fin - $inicio) / 3600);
+    } elseif ($unidad === 'partido') {
+        $total = $valor;
     } else {
         return false;
     }
 
-    if (!empty($reserva['descuento_porcentaje'])) {
-        $descuento = (float) $reserva['descuento_porcentaje'];
-        $total -= $total * ($descuento / 100);
-    }
-
-    return round($total, 2);
+    $total = round($total * (1 - $descuento / 100), 2);
+    return is_finite($total) && $total <= 99999999.99 ? $total : false;
 }
 
+    // Historial de pagos limitado a las mismas instalaciones autorizadas.
+    public function obtenerHistorialPagos($instalacionesPermitidas)
+    {
+        if (empty($instalacionesPermitidas)) {
+            return [];
+        }
+        $marcadores = implode(',', array_fill(0, count($instalacionesPermitidas), '?'));
+        $sql = "SELECT p.id_pago, p.id_reserva, p.monto, p.metodo_pago,
+                       p.estado, p.fecha_pago,
+                       CONCAT_WS(' ', c.nombres, c.apellidos) AS nombre_cliente,
+                       i.nombre AS nombre_instalacion,
+                       re.numero_recibo,
+                       mf.estado AS estado_movimiento
+                FROM pago p
+                INNER JOIN reserva r ON p.id_reserva = r.id_reserva
+                INNER JOIN cliente c ON r.id_cliente = c.id_cliente
+                INNER JOIN instalacion i ON r.id_instalacion = i.id_instalacion
+                LEFT JOIN recibo re ON p.id_pago = re.id_pago
+                LEFT JOIN movimiento_financiero mf ON p.id_pago = mf.id_pago
+                WHERE r.id_instalacion IN ($marcadores)
+                ORDER BY p.fecha_pago DESC, p.id_pago DESC";
+        $consulta = $this->conexion->prepare($sql);
+        $consulta->execute($instalacionesPermitidas);
+        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     // Registrar pago, generar recibo y crear movimiento financiero
     public function registrarPago($idReserva, $idUsuario, $idRol)
