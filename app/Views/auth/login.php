@@ -180,6 +180,21 @@ $error = $error ?? '';
 
                 </form>
 
+                <div class="text-center mt-3">
+
+                    <p class="text-muted small mb-2">
+                        ¿Aún no tienes una cuenta?
+                    </p>
+
+                    <a href="index.php?pagina=registro_cliente"
+                    class="btn btn-outline-success w-100">
+
+                        <i class="bi bi-person-plus me-2"></i>
+                        Registrarme como cliente
+
+                    </a>
+
+                </div>
 
                 <!-- IDENTIDAD INFERIOR -->
 

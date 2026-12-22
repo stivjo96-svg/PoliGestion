@@ -15,6 +15,16 @@ if (session_status() === PHP_SESSION_NONE) {
 $pagina = $_GET['pagina'] ?? 'login';
 
 switch ($pagina) {
+    
+    // REGISTRO PÚBLICO DE CLIENTES
+    case 'registro_cliente':
+
+        require_once __DIR__ .
+            '/../app/Controllers/RegistroClienteController.php';
+
+        (new RegistroClienteController())->registro();
+
+        break;
 
     // CERRAR SESIÓN
     case 'logout':
@@ -38,14 +48,9 @@ switch ($pagina) {
 
             if ($auth->autenticar($nombreUsuario, $clave)) {
 
-                // Redirigir al cliente a su propio panel
-                if ((int) $_SESSION['id_rol'] === 4) {
-                    header('Location: index.php?pagina=panel_cliente');
-                    exit;
-                }
-
-                // Los demás roles van al panel general
-                header('Location: index.php?pagina=dashboard');
+                $paneles = [1 => 'dashboard', 2 => 'panel_cuidador', 3 => 'panel_voley', 4 => 'panel_cliente'];
+                $destino = $paneles[(int) $_SESSION['id_rol']] ?? 'logout';
+                header('Location: index.php?pagina=' . $destino);
                 exit;
             }
 
@@ -57,36 +62,12 @@ switch ($pagina) {
 
         // PANEL DEL CLIENTE
 case 'panel_cliente':
-
-    // Verificar que exista una sesión
-    if (!isset($_SESSION['id_usuario'])) {
-        header('Location: index.php?pagina=login');
-        exit;
-    }
-
-    // Permitir únicamente el acceso a clientes
-    if ((int) $_SESSION['id_rol'] !== 4) {
-        http_response_code(403);
-        echo "Acceso denegado. Esta sección es exclusiva para clientes.";
-        exit;
-    }
-
-    // Obtener los datos del cliente que inició sesión
-$controladorClientes = new ClienteController();
-
-$clienteActual = $controladorClientes->buscarPorUsuario(
-    (int) $_SESSION['id_usuario']
-);
-
-if (!$clienteActual) {
-    http_response_code(403);
-    echo "No se encontró un registro de cliente asociado a esta cuenta.";
-    exit;
-}
-
-// Mostrar el panel del cliente
-require_once __DIR__ . '/../app/Views/clientes/panel.php';
-break;
+case 'panel_cuidador':
+case 'panel_voley':
+case 'mi_perfil':
+case 'disponibilidad_cliente':
+    require __DIR__ . '/paneles.php';
+    break;
 
 // FORMULARIO DE SOLICITUD DE RESERVA PARA CLIENTES
 case 'solicitar_reserva':
@@ -326,9 +307,11 @@ case 'mis_reservas':
 
             $_SESSION['mensaje_reserva'] =
                 'La modificación fue enviada y está pendiente de aprobación.';
+            $_SESSION['tipo_mensaje_reserva'] = 'success';
 
         } catch (Throwable $e) {
             $_SESSION['mensaje_reserva'] = $e->getMessage();
+            $_SESSION['tipo_mensaje_reserva'] = 'danger';
         }
 
         header('Location: index.php?pagina=mis_reservas');
@@ -343,10 +326,11 @@ case 'mis_reservas':
             exit;
         }
 
-        // Verificar rol de administrador
+        // El dashboard administrativo solo consulta datos globales para el rol 1.
         if ((int) $_SESSION['id_rol'] !== 1) {
-            http_response_code(403);
-            echo "Acceso denegado. No tienes permisos de administrador.";
+            $paneles = [2 => 'panel_cuidador', 3 => 'panel_voley', 4 => 'panel_cliente'];
+            $destino = $paneles[(int) $_SESSION['id_rol']] ?? 'logout';
+            header('Location: index.php?pagina=' . $destino);
             exit;
         }
 
@@ -859,15 +843,21 @@ exit;
         }
 
         // Verificar que sea administrador
-        if ((int) $_SESSION['id_rol'] !== 1) {
+        if (!in_array((int) $_SESSION['id_rol'], [1, 2, 3], true)) {
             http_response_code(403);
             echo "Acceso denegado.";
             exit;
         }
 
         // Consultar reservaciones
-        $controlador = new ReservaController();
-        $reservas = $controlador->listar();
+        $esConsultaVoley = (int) $_SESSION['id_rol'] === 3;
+        if ($esConsultaVoley) {
+            require_once __DIR__ . '/../app/Controllers/PanelRolController.php';
+            $reservas = (new PanelRolController())->listarReservasVoley();
+        } else {
+            $controlador = new ReservaController();
+            $reservas = $controlador->listar();
+        }
 
         // Mostrar la vista
         require_once __DIR__ . '/../app/Views/reservas/index.php';
@@ -1199,7 +1189,17 @@ $reservas = $controlador->listarReservasPendientesPago(
 
         // Guardar la reservación
         $controlador = new ReservaController();
-        $controlador->guardar($datos);
+        try {
+            if (!$controlador->guardar($datos)) {
+                throw new RuntimeException('No se pudo registrar la reservación.');
+            }
+            $_SESSION['mensaje_reserva'] = 'Reservación registrada correctamente.';
+            $_SESSION['tipo_mensaje_reserva'] = 'success';
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $_SESSION['mensaje_reserva'] = 'No se pudo registrar la reservación. Verifica los datos.';
+            $_SESSION['tipo_mensaje_reserva'] = 'danger';
+        }
 
         header('Location: index.php?pagina=reservas');
         exit;
@@ -1239,6 +1239,7 @@ $reservas = $controlador->listarReservasPendientesPago(
         if (!$idReserva || $idReserva < 1 ||
             !in_array($nuevoEstado, ['Confirmada', 'Rechazada'], true)) {
             $_SESSION['mensaje_reserva'] = 'Los datos enviados no son válidos.';
+            $_SESSION['tipo_mensaje_reserva'] = 'danger';
             header('Location: index.php?pagina=reservas');
             exit;
         }
@@ -1250,8 +1251,10 @@ $reservas = $controlador->listarReservasPendientesPago(
 
             $_SESSION['mensaje_reserva'] =
                 'La solicitud fue procesada correctamente.';
+            $_SESSION['tipo_mensaje_reserva'] = 'success';
         } catch (Throwable $e) {
             $_SESSION['mensaje_reserva'] = $e->getMessage();
+            $_SESSION['tipo_mensaje_reserva'] = 'danger';
         }
 
         header('Location: index.php?pagina=reservas');
@@ -1301,6 +1304,36 @@ $reservas = $controlador->listarReservasPendientesPago(
         case 'resolver_movimiento':
 
             require __DIR__ . '/finanzas.php';
+            break;
+
+        // GESTIÓN DE EVENTOS DEPORTIVOS
+        case 'eventos':
+        case 'guardar_evento':
+        case 'actualizar_evento':
+        case 'cambiar_estado_evento':
+
+            require __DIR__ . '/eventos.php';
+            break;
+
+            // REGISTRO DE NOVEDADES
+        case 'novedades':
+        case 'guardar_novedad':
+        case 'seguimiento_novedad':
+        case 'foto_novedad':
+
+            require __DIR__ . '/novedades.php';
+            break;
+
+            // GESTIÓN DE INFORMES MENSUALES
+        case 'informes':
+        case 'crear_informe':
+        case 'guardar_informe':
+        case 'aprobar_informe':
+        case 'adjuntar_informe':
+        case 'imprimir_informe':
+        case 'descargar_anexo_informe':
+
+            require __DIR__ . '/informes.php';
             break;
 
     default:

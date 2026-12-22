@@ -1,0 +1,70 @@
+/* Estilos exclusivos del registro; no cambian estilos.css ni el login. */
+.pg-registro {
+    --azul: #073b78;
+    --verde: #16a34a;
+    --texto: #193650;
+    box-sizing: border-box;
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 32px 16px;
+    background: linear-gradient(145deg, #e6edf7 0%, #f1f5f9 55%, #d7ebdf 100%);
+    color: var(--texto);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+}
+.pg-registro *, .pg-registro *::before, .pg-registro *::after { box-sizing: inherit; }
+.pg-registro-card {
+    width: min(100%, 820px);
+    margin: auto 0;
+    background: #fff;
+    border: 1px solid #dce4ec;
+    border-top: 4px solid var(--verde);
+    border-radius: 20px;
+    box-shadow: 0 16px 45px rgba(7, 59, 120, .13);
+    padding: clamp(20px, 5vw, 42px);
+}
+.pg-registro-header { text-align: center; margin-bottom: 26px; }
+.pg-registro-marca { font-size: 24px; font-weight: 750; color: var(--azul); text-decoration: none; }
+.pg-registro-marca span { color: var(--verde); }
+.pg-registro-header h1 { color: var(--azul); font-size: clamp(27px, 4vw, 34px); margin: 18px 0 4px; line-height: 1.2; }
+.pg-registro-header p { margin: 0; color: #526478; }
+.pg-registro-header .pg-registro-subtitulo { font-size: 13px; }
+.pg-registro fieldset { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.pg-registro legend {
+    width: 100%; color: var(--azul); font-size: 16px; font-weight: 700;
+    border-bottom: 1px solid #dce4ec; padding: 0 0 8px; margin-bottom: 14px;
+}
+.pg-registro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.pg-registro-ancho { grid-column: 1 / -1; }
+.pg-registro-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pg-registro-campo label { color: var(--azul); font-size: 14px; font-weight: 600; }
+.pg-registro-campo input {
+    width: 100%; min-width: 0; min-height: 45px; border: 1px solid #bdcbd9; border-radius: 8px;
+    background: #f8fafc; color: #102d46; padding: 11px 12px; font: inherit;
+}
+.pg-registro-campo input:focus { outline: 2px solid #2a74bd; outline-offset: 2px; background: #fff; }
+.pg-registro-campo small, .pg-registro-nota { font-size: 12px; color: #526478; }
+.pg-registro-nota { margin: 0 0 14px; }
+.pg-registro-boton {
+    display: block; width: 100%; min-height: 48px; text-align: center; background: var(--azul);
+    color: #fff; border: 0; border-radius: 9px; padding: 12px 16px; font: inherit;
+    font-weight: 700; cursor: pointer; text-decoration: none;
+}
+.pg-registro-boton:hover { background: #052c5c; }
+.pg-registro a:focus-visible, .pg-registro button:focus-visible { outline: 2px solid #2671b6; outline-offset: 3px; }
+.pg-registro-regresar { margin: 16px 0 0; text-align: center; color: #526478; font-size: 14px; }
+.pg-registro-regresar a { font-weight: 700; color: var(--azul); }
+.pg-registro footer { margin-top: 25px; padding-top: 14px; border-top: 1px solid #dce4ec; color: #64748b; font-size: 12px; text-align: center; }
+.pg-registro-error, .pg-registro-exito { border: 1px solid; border-radius: 8px; padding: 12px 16px; margin-bottom: 19px; font-size: 14px; }
+.pg-registro-error { color: #991b1b; border-color: #fecaca; background: #fef2f2; }
+.pg-registro-error ul { margin: 6px 0 0; padding-left: 20px; }
+.pg-registro-exito { color: #166534; border-color: #bbf7d0; background: #f0fdf4; }
+@media (max-width: 580px) {
+    .pg-registro { padding: 16px 10px; }
+    .pg-registro-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}

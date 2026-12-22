@@ -1,5 +1,6 @@
 <?php
-$tituloPagina = 'Gestión de reservaciones';
+$esConsultaVoley = (int) ($_SESSION['id_rol'] ?? 0) === 3;
+$tituloPagina = $esConsultaVoley ? 'Reservaciones de vóley' : 'Gestión de reservaciones';
 $paginaActivaMenu = 'reservas';
 $opcionesMenu = [
     ['dashboard', 'house-door-fill', 'Panel principal'],
@@ -41,9 +42,9 @@ require __DIR__ . '/../layouts/sidebar.php';
 ?>
 <main class="main-content usuarios-page reservas-page">
     <section class="modulo-encabezado d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div><h1 class="page-title"><i class="bi bi-calendar-check-fill me-2" aria-hidden="true"></i>Gestión de reservaciones</h1>
-        <p class="page-subtitle mb-0">Administración de solicitudes del Polideportivo Los Ceibos</p></div>
-        <a href="index.php?pagina=crear_reserva" class="btn btn-success btn-nuevo"><i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>Nueva reservación</a>
+        <div><h1 class="page-title"><i class="bi bi-calendar-check-fill me-2" aria-hidden="true"></i><?= $escapar($tituloPagina) ?></h1>
+        <p class="page-subtitle mb-0"><?= $esConsultaVoley ? 'Consulta de las canchas de vóley (solo lectura)' : 'Administración de solicitudes del Polideportivo Los Ceibos' ?></p></div>
+        <?php if (!$esConsultaVoley): ?><a href="index.php?pagina=crear_reserva" class="btn btn-success btn-nuevo"><i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>Nueva reservación</a><?php endif; ?>
     </section>
     <?php if ($mensaje !== ''): ?>
         <div class="alert alert-<?= $escapar($tipoMensaje) ?> alert-dismissible fade show" role="alert"><?= $escapar($mensaje) ?><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button></div>
@@ -82,7 +83,7 @@ require __DIR__ . '/../layouts/sidebar.php';
                         <td class="fw-semibold text-nowrap">$<?= number_format((float) $reserva['valor_tarifa'], 2) ?></td>
                         <td><span class="estado <?= $clasesEstado[$estado] ?? 'estado-desconocido' ?>"><?= $escapar($estado) ?></span></td>
                         <td>
-                            <?php if ($estado === 'Pendiente'): ?>
+                            <?php if (!$esConsultaVoley && $estado === 'Pendiente'): ?>
                                 <div class="d-flex flex-wrap gap-2">
                                     <form method="POST" action="index.php?pagina=cambiar_estado_reserva" onsubmit="return confirm('¿Confirmar esta solicitud?');">
                                         <input type="hidden" name="id_reserva" value="<?= $id ?>"><input type="hidden" name="nuevo_estado" value="Confirmada">

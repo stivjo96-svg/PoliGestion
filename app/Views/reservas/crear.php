@@ -10,7 +10,7 @@ $opcionesMenu = [
     ['pagos', 'cash-stack', 'Pagos']
 ];
 $esCuidador = (int) ($_SESSION['id_rol'] ?? 0) === 2;
-$rutaVolver = $esCuidador ? 'clientes' : 'reservas';
+$rutaVolver = 'reservas';
 if ($esCuidador) {
     $paginaActivaMenu = 'crear_reserva';
     $opcionesMenu = [
